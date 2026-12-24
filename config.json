@@ -4,7 +4,10 @@
   "channel_url": "https://www.youtube.com/@realtechfixlab",
   "tagline": "One problem. One verified fix. No fluff.",
   "only_if_title_matches": "\\b(BYD|Sealion|EVs?|Charg\\w*|Battery)\\b",
-  "exclude_ids": ["vpq6eTi1M1o"],
+  "exclude_ids": [
+    "vpq6eTi1M1o"
+  ],
   "indexnow_key": "67b942f313e6d1424a173b8e1b7d1947",
-  "indexnow_endpoint": "https://api.indexnow.org/indexnow"
+  "indexnow_endpoint": "https://api.indexnow.org/indexnow",
+  "google_site_verification": "5sdrJJ-bIYmXbB4YI2A4PcwAQtgfQIliAm5aJ6VJpc8"
 }
