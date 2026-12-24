@@ -17,4 +17,4 @@ Google does not take part in IndexNow. Add the site once in Google Search Consol
 ## Good to know
 - Only titles about BYD, EVs or charging are published. Edit `only_if_title_matches` or `exclude_ids` in `config.json`.
 - To improve a page, add a `guide` list to that video in `videos.json`.
-- If the channel feed is down, the site keeps its current videos.
+- If the RSS feed is down, the build uses the official YouTube Data API, when a repository secret named `YT_API_KEY` exists. If both fail, the site keeps its current videos.

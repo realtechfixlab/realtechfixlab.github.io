@@ -8,35 +8,34 @@ C=json.load(open('config.json',encoding='utf-8')); E=html.escape; TODAY=datetime
 def load(p,d): return json.load(open(p,encoding='utf-8')) if os.path.exists(p) else d
 def save(p,o): json.dump(o,open(p,'w',encoding='utf-8'),ensure_ascii=False,indent=1)
 def slugify(t): return re.sub(r'[^a-z0-9]+','-',t.lower().replace('%',' percent')).strip('-')[:70].strip('-') or 'video'
-def feed():
-    url=os.environ.get('FEED_URL') or 'https://www.youtube.com/feeds/videos.xml?channel_id='+C['channel_id']
-    for i in range(4):
-        try: return ET.fromstring(urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0'}),timeout=20).read())
-        except Exception as e: print(f'feed try {i+1}: {e}'); time.sleep(0 if os.environ.get('FEED_URL') else 15*(i+1))
-    return None
+def get(url): return urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0'}),timeout=20).read()
+def from_rss():
+    url=os.environ.get('FEED_URL') or 'https://www.youtube.com/feeds/videos.xml?channel_id='+C['channel_id']; n={'a':'http://www.w3.org/2005/Atom','y':'http://www.youtube.com/xml/schemas/2015','m':'http://search.yahoo.com/mrss/'}
+    for i in range(3):
+        try: r=ET.fromstring(get(url)); return [(e.findtext('y:videoId',namespaces=n),e.findtext('a:title',namespaces=n),e.findtext('m:group/m:description',namespaces=n),e.findtext('a:published',namespaces=n)) for e in r.findall('a:entry',n)]
+        except Exception as x: print(f'RSS try {i+1}: {x}'); time.sleep(0 if os.environ.get('FEED_URL') else 10)
+def from_api():
+    key=os.environ.get('YT_API_KEY','').strip()
+    if not key: print('No YT_API_KEY secret set, so the official API was not tried.'); return
+    try: d=json.loads(get((os.environ.get('API_URL') or 'https://www.googleapis.com/youtube/v3/playlistItems')+'?part=snippet,contentDetails,status&maxResults=50&playlistId=UU'+C['channel_id'][2:]+'&key='+key))
+    except urllib.error.HTTPError as x: print('YouTube API answered',x.code); return
+    except Exception as x: print('YouTube API failed:',type(x).__name__); return
+    return [(i['contentDetails']['videoId'],i['snippet']['title'],i['snippet'].get('description',''),i['contentDetails'].get('videoPublishedAt')) for i in d.get('items',[]) if i.get('status',{}).get('privacyStatus')=='public']
 def merge(vs):
-    r=feed()
-    if r is None: print('Feed unavailable: keeping the saved list, nothing removed.'); return vs
-    n={'a':'http://www.w3.org/2005/Atom','y':'http://www.youtube.com/xml/schemas/2015','m':'http://search.yahoo.com/mrss/'}; by={v['id']:v for v in vs}; slugs={v['slug'] for v in vs}
-    for e in r.findall('a:entry',n):
-        i=e.findtext('y:videoId',namespaces=n); t=(e.findtext('a:title',namespaces=n) or '').strip(); d=(e.findtext('m:group/m:description',namespaces=n) or '').strip(); p=e.findtext('a:published',namespaces=n)
-        if not i or i in C['exclude_ids']: continue
-        if i in by: by[i].update(title=t or by[i]['title'],published=p or by[i]['published']); continue
+    r=from_rss()
+    if r is None: r=from_api()
+    if r is None: print('::warning::Could not read the channel today. The site keeps its current videos.'); return vs
+    by={v['id']:v for v in vs}; slugs={v['slug'] for v in vs}
+    for i,t,d,p in r:
+        t,d=(t or '').strip(),(d or '').strip()
+        if not i or not t or not p or i in C['exclude_ids']: continue
+        if i in by: by[i].update(title=t,published=p); continue
         if not re.search(C['only_if_title_matches'],t,re.I): print('Skipped, off topic:',t); continue
         paras=[x.strip() for x in re.split(r'\n\s*\n',d) if x.strip() and not x.strip().startswith('#')]
         if not paras: print('Skipped, no description yet:',t); continue
         s=slugify(t); s=s if s not in slugs else s+'-'+i.lower().replace('_','-'); slugs.add(s)
         vs.append({'id':i,'title':t,'published':p,'slug':s,'summary':re.sub(r'\s+',' ',paras[0])[:300],'text':paras[1:8]}); print('New video:',t)
     return vs
-CSS="""*{box-sizing:border-box}body{margin:0;font:18px/1.6 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#14202e;background:#f4f7fa}a{color:#0b5fae}
-header{background:#07101c;color:#fff}header div,main,footer{max-width:860px;margin:auto;padding:20px}header a{color:#fff;text-decoration:none;font-weight:800;font-size:21px}header span{display:block;color:#9fc4e6;font-size:15px}
-h1{font-size:clamp(26px,5vw,38px);line-height:1.2;margin:12px 0;text-wrap:balance}h2{font-size:22px;margin:32px 0 8px}.p{aspect-ratio:16/9;width:100%;border:0;border-radius:12px;background:#000;display:block}
-.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:22px;padding:0;list-style:none}.g img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;display:block}.g a{font-weight:700;color:#14202e;text-decoration:none;display:block;line-height:1.35}.g a:hover{text-decoration:underline}.g img+b{display:block;margin-top:8px}
-li{margin:8px 0}.b{display:inline-block;background:#0b5fae;color:#fff;padding:11px 18px;border-radius:8px;text-decoration:none;font-weight:700}footer,time{color:#52606d;font-size:15px}p{overflow-wrap:anywhere}"""
-def page(title,desc,url,body,head=''):
-    return f"""<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{E(title)}</title><meta name="description" content="{E(desc)}"><link rel="canonical" href="{E(url)}"><meta property="og:title" content="{E(title)}"><meta property="og:description" content="{E(desc)}"><meta property="og:url" content="{E(url)}">{head}<link rel="alternate" type="application/rss+xml" href="{BASE}/feed.xml"><style>{CSS}</style></head><body><header><div><a href="{BASE}/">{E(C['channel_name'])}</a><span>{E(C['tagline'])}</span></div></header><main>{body}</main><footer><p>Independent channel, not affiliated with BYD. <a href="{C['channel_url']}">Watch on YouTube</a></p></footer></body></html>"""
-thumb=lambda i:f'https://i.ytimg.com/vi/{i}/hqdefault.jpg'
-def card(v): return f'<li><a href="{BASE}/{v["slug"]}/"><img loading="lazy" src="{thumb(v["id"])}" alt=""><b>{E(v["title"])}</b></a></li>'
 def build():
     vs=merge(load('videos.json',[])); vs.sort(key=lambda v:v['published'],reverse=True); save('videos.json',vs); st=load('state.json',{}); new={}; changed=[]
     shutil.rmtree('site',ignore_errors=True); os.makedirs('site'); out={}

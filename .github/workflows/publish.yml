@@ -16,6 +16,7 @@ jobs:
       - id: pages
         uses: actions/configure-pages@v5
       - run: python build.py build "${{ steps.pages.outputs.base_url }}"
+        env: {YT_API_KEY: "${{ secrets.YT_API_KEY }}"}
       - uses: actions/upload-pages-artifact@v3
         with: {path: site}
       - id: deploy
