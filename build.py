@@ -36,6 +36,15 @@ def merge(vs):
         s=slugify(t); s=s if s not in slugs else s+'-'+i.lower().replace('_','-'); slugs.add(s)
         vs.append({'id':i,'title':t,'published':p,'slug':s,'summary':re.sub(r'\s+',' ',paras[0])[:300],'text':paras[1:8]}); print('New video:',t)
     return vs
+CSS="""*{box-sizing:border-box}body{margin:0;font:18px/1.6 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#14202e;background:#f4f7fa}a{color:#0b5fae}
+header{background:#07101c;color:#fff}header div,main,footer{max-width:860px;margin:auto;padding:20px}header a{color:#fff;text-decoration:none;font-weight:800;font-size:21px}header span{display:block;color:#9fc4e6;font-size:15px}
+h1{font-size:clamp(26px,5vw,38px);line-height:1.2;margin:12px 0;text-wrap:balance}h2{font-size:22px;margin:32px 0 8px}.p{aspect-ratio:16/9;width:100%;border:0;border-radius:12px;background:#000;display:block}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:22px;padding:0;list-style:none}.g img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;display:block}.g a{font-weight:700;color:#14202e;text-decoration:none;display:block;line-height:1.35}.g a:hover{text-decoration:underline}.g img+b{display:block;margin-top:8px}
+li{margin:8px 0}.b{display:inline-block;background:#0b5fae;color:#fff;padding:11px 18px;border-radius:8px;text-decoration:none;font-weight:700}footer,time{color:#52606d;font-size:15px}p{overflow-wrap:anywhere}"""
+def page(title,desc,url,body,head=''):
+    return f"""<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{E(title)}</title><meta name="description" content="{E(desc)}"><link rel="canonical" href="{E(url)}"><meta property="og:title" content="{E(title)}"><meta property="og:description" content="{E(desc)}"><meta property="og:url" content="{E(url)}">{head}<link rel="alternate" type="application/rss+xml" href="{BASE}/feed.xml"><style>{CSS}</style></head><body><header><div><a href="{BASE}/">{E(C['channel_name'])}</a><span>{E(C['tagline'])}</span></div></header><main>{body}</main><footer><p>Independent channel, not affiliated with BYD. <a href="{C['channel_url']}">Watch on YouTube</a></p></footer></body></html>"""
+thumb=lambda i:f'https://i.ytimg.com/vi/{i}/hqdefault.jpg'
+def card(v): return f'<li><a href="{BASE}/{v["slug"]}/"><img loading="lazy" src="{thumb(v["id"])}" alt=""><b>{E(v["title"])}</b></a></li>'
 def build():
     vs=merge(load('videos.json',[])); vs.sort(key=lambda v:v['published'],reverse=True); save('videos.json',vs); st=load('state.json',{}); new={}; changed=[]
     shutil.rmtree('site',ignore_errors=True); os.makedirs('site'); out={}
