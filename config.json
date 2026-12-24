@@ -1,0 +1,10 @@
+{
+  "channel_id": "UCu2wOPFJ8UNt3INJiY3Kxeg",
+  "channel_name": "Real Tech Fix Lab",
+  "channel_url": "https://www.youtube.com/@realtechfixlab",
+  "tagline": "One problem. One verified fix. No fluff.",
+  "only_if_title_matches": "\\b(BYD|Sealion|EVs?|Charg\\w*|Battery)\\b",
+  "exclude_ids": ["vpq6eTi1M1o"],
+  "indexnow_key": "67b942f313e6d1424a173b8e1b7d1947",
+  "indexnow_endpoint": "https://api.indexnow.org/indexnow"
+}
