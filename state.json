@@ -1,4 +1,9 @@
 {
+ "https://realtechfixlab.github.io/byd-sealion-7-10-monthly-checks-in-10-minutes/": {
+  "hash": "88ff09ebb81a8837",
+  "lastmod": "2026-12-24",
+  "pinged": true
+ },
  "https://realtechfixlab.github.io/byd-sealion-7-portable-home-charging-vs-wallbox/": {
   "hash": "53cce2b5040fe924",
   "lastmod": "2026-12-24",
@@ -25,7 +30,7 @@
   "pinged": true
  },
  "https://realtechfixlab.github.io/": {
-  "hash": "46d196ec38598f9c",
+  "hash": "2cb4dd6a2fd376e8",
   "lastmod": "2026-12-24",
   "pinged": true
  }
