@@ -9,5 +9,20 @@
   ],
   "indexnow_key": "67b942f313e6d1424a173b8e1b7d1947",
   "indexnow_endpoint": "https://api.indexnow.org/indexnow",
-  "google_site_verification": "5sdrJJ-bIYmXbB4YI2A4PcwAQtgfQIliAm5aJ6VJpc8"
+  "google_site_verification": "5sdrJJ-bIYmXbB4YI2A4PcwAQtgfQIliAm5aJ6VJpc8",
+  "include": {
+    "NrSJ5ZwfD6c": {
+      "slug": "cherry-blossom-perth-australia",
+      "summary": "A cherry blossom garden in bloom on Canning Road, near Perth in Western Australia.",
+      "section": "other",
+      "seconds": 112
+    },
+    "LNYCUVLW_4I": {
+      "slug": "mua-dan-ca-dat-trau-ra-dong",
+      "summary": "Điệu múa dân ca \"Dắt trâu ra đồng\" do các bé mầm non biểu diễn.",
+      "section": "other",
+      "lang": "vi",
+      "seconds": 168
+    }
+  }
 }

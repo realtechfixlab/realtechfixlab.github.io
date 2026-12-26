@@ -25,11 +25,13 @@ def merge(vs):
     r=from_rss()
     if r is None: r=from_api()
     if r is None: print('::warning::Could not read the channel today. The site keeps its current videos.'); return vs
+    if len(r)<15: seen={x[0] for x in r}; vs=[v for v in vs if v.get('section')!='other' or v['id'] in seen]   # hidden on YouTube: drop the page too
     by={v['id']:v for v in vs}; slugs={v['slug'] for v in vs}
     for i,t,d,p in r:
         t,d=(t or '').strip(),(d or '').strip()
         if not i or not t or not p or i in C['exclude_ids']: continue
         if i in by: by[i].update(title=t,published=p); continue
+        if i in C.get('include',{}): vs.append({'id':i,'title':t,'published':p,**C['include'][i]}); print('New video:',t); continue
         if not re.search(C['only_if_title_matches'],t,re.I): print('Skipped, off topic:',t); continue
         paras=[x.strip() for x in re.split(r'\n\s*\n',d) if x.strip() and not x.strip().startswith('#')]
         if not paras: print('Skipped, no description yet:',t); continue
@@ -41,8 +43,8 @@ header{background:#07101c;color:#fff}header div,main,footer{max-width:860px;marg
 h1{font-size:clamp(26px,5vw,38px);line-height:1.2;margin:12px 0;text-wrap:balance}h2{font-size:22px;margin:32px 0 8px}.p{aspect-ratio:16/9;width:100%;border:0;border-radius:12px;background:#000;display:block}
 .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:22px;padding:0;list-style:none}.g img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;display:block}.g a{font-weight:700;color:#14202e;text-decoration:none;display:block;line-height:1.35}.g a:hover{text-decoration:underline}.g img+b{display:block;margin-top:8px}
 li{margin:8px 0}.b{display:inline-block;background:#0b5fae;color:#fff;padding:11px 18px;border-radius:8px;text-decoration:none;font-weight:700}footer,time{color:#52606d;font-size:15px}p{overflow-wrap:anywhere}"""
-def page(title,desc,url,body,head=''):
-    return f"""<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{E(title)}</title><meta name="description" content="{E(desc)}"><link rel="canonical" href="{E(url)}"><meta property="og:title" content="{E(title)}"><meta property="og:description" content="{E(desc)}"><meta property="og:url" content="{E(url)}">{head}<link rel="alternate" type="application/rss+xml" href="{BASE}/feed.xml"><style>{CSS}</style></head><body><header><div><a href="{BASE}/">{E(C['channel_name'])}</a><span>{E(C['tagline'])}</span></div></header><main>{body}</main><footer><p>Independent channel, not affiliated with BYD. <a href="{C['channel_url']}">Watch on YouTube</a></p></footer></body></html>"""
+def page(title,desc,url,body,head='',lang='en-AU'):
+    return f"""<!doctype html><html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{E(title)}</title><meta name="description" content="{E(desc)}"><link rel="canonical" href="{E(url)}"><meta property="og:title" content="{E(title)}"><meta property="og:description" content="{E(desc)}"><meta property="og:url" content="{E(url)}">{head}<link rel="alternate" type="application/rss+xml" href="{BASE}/feed.xml"><style>{CSS}</style></head><body><header><div><a href="{BASE}/">{E(C['channel_name'])}</a><span>{E(C['tagline'])}</span></div></header><main>{body}</main><footer><p>Independent channel, not affiliated with BYD. <a href="{C['channel_url']}">Watch on YouTube</a></p></footer></body></html>"""
 thumb=lambda i:f'https://i.ytimg.com/vi/{i}/hqdefault.jpg'
 def card(v): return f'<li><a href="{BASE}/{v["slug"]}/"><img loading="lazy" src="{thumb(v["id"])}" alt=""><b>{E(v["title"])}</b></a></li>'
 def build():
@@ -53,10 +55,11 @@ def build():
         ld={'@context':'https://schema.org','@type':'VideoObject','name':v['title'],'description':v['summary'],'thumbnailUrl':[thumb(v['id'])],'uploadDate':v['published'],'embedUrl':emb,'url':u,'publisher':{'@type':'Organization','name':C['channel_name'],'url':C['channel_url']}}
         if v.get('seconds'): ld['duration']=f"PT{v['seconds']//60}M{v['seconds']%60}S"
         how='<h2>The short version</h2><ol>'+''.join(f'<li>{E(x)}</li>' for x in v['guide'])+'</ol>' if v.get('guide') else ''.join(f'<p>{E(x)}</p>'.replace('\n','<br>') for x in v.get('text',[]))
-        more=''.join(card(o) for o in vs if o is not v and True)[:20000]
-        body=f'<h1>{E(v["title"])}</h1><iframe class="p" src="{emb}" title="{E(v["title"])}" allow="encrypted-media; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe><p>{E(v["summary"])}</p>{how}<p><a class="b" href="https://www.youtube.com/watch?v={v["id"]}">Watch on YouTube</a></p><p><time datetime="{E(v["published"])}">Published {E(v["published"][:10])}</time></p><h2>More fixes</h2><ul class="g">{more}</ul>'
-        out[u]=(f'site/{v["slug"]}/index.html',page(f'{v["title"]} | {C["channel_name"]}',v['summary'],u,body,f'<meta property="og:type" content="video.other"><meta property="og:image" content="{thumb(v["id"])}"><script type="application/ld+json">{json.dumps(ld,ensure_ascii=False).replace("<","\\u003c")}</script>'),json.dumps([v['title'],v['summary'],v.get('guide'),v.get('text')]))
-    out[BASE+'/']=('site/index.html',page(f'{C["channel_name"]}: BYD Sealion 7 and EV fixes','Short, checked how-to videos for the BYD Sealion 7 and everyday EV charging in Australia.',BASE+'/',f'<h1>BYD Sealion 7 and EV fixes</h1><p>Short, checked how-to videos for Australian owners.</p><ul class="g">{"".join(map(card,vs))}</ul>',f'<meta name="google-site-verification" content="{E(C["google_site_verification"])}">' if C.get('google_site_verification') else ''),json.dumps([v['title'] for v in vs]))
+        more=''.join(card(o) for o in vs if o is not v and o.get('section')==v.get('section')); mh='More videos' if v.get('section') else 'More fixes'
+        body=f'<h1>{E(v["title"])}</h1><iframe class="p" src="{emb}" title="{E(v["title"])}" allow="encrypted-media; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe><p>{E(v["summary"])}</p>{how}<p><a class="b" href="https://www.youtube.com/watch?v={v["id"]}">Watch on YouTube</a></p><p><time datetime="{E(v["published"])}">Published {E(v["published"][:10])}</time></p>'+(f'<h2>{mh}</h2><ul class="g">{more}</ul>' if more else '')
+        out[u]=(f'site/{v["slug"]}/index.html',page(f'{v["title"]} | {C["channel_name"]}',v['summary'],u,body,f'<meta property="og:type" content="video.other"><meta property="og:image" content="{thumb(v["id"])}"><script type="application/ld+json">{json.dumps(ld,ensure_ascii=False).replace("<","\\u003c")}</script>',v.get('lang','en-AU')),json.dumps([v['title'],v['summary'],v.get('guide'),v.get('text')]))
+    oth=''.join(card(v) for v in vs if v.get('section'))
+    out[BASE+'/']=('site/index.html',page(f'{C["channel_name"]}: BYD Sealion 7 and EV fixes','Short, checked how-to videos for the BYD Sealion 7 and everyday EV charging in Australia.',BASE+'/',f'<h1>BYD Sealion 7 and EV fixes</h1><p>Short, checked how-to videos for Australian owners.</p><ul class="g">{"".join(card(v) for v in vs if not v.get("section"))}</ul>'+(f'<h2>Other videos</h2><ul class="g">{oth}</ul>' if oth else ''),f'<meta name="google-site-verification" content="{E(C["google_site_verification"])}">' if C.get('google_site_verification') else ''),json.dumps([v['title'] for v in vs]))
     for u,(p,h,sig) in out.items():
         os.makedirs(os.path.dirname(p),exist_ok=True); open(p,'w',encoding='utf-8').write(h); k=hashlib.sha256(sig.encode()).hexdigest()[:16]; o=st.get(u)
         if o and o['hash']==k: new[u]=o
